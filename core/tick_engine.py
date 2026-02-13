@@ -11,7 +11,7 @@ import time
 from core.event_bus import EventBus
 from core.events import Event, EventType
 from core.logger import log_tick_banner
-from pressureParameters import DEFAULT_TICK_DELAY
+from MohMayaValues import DEFAULT_TICK_DELAY
 
 
 class TickEngine:

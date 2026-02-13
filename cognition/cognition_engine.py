@@ -10,7 +10,7 @@ In the future, this is the ONLY place where LLM calls will live.
 
 from core.event_bus import EventBus
 from core.events import Event, EventType
-from pressureParameters import DEFAULT_INTENT
+from MohMayaValues import DEFAULT_INTENT
 
 
 class CognitionEngine:

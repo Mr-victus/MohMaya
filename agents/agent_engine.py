@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 from agents.agent import Agent, Needs
 from core.event_bus import EventBus
 from core.events import Event, EventType
-from pressureParameters import (
+from MohMayaValues import (
     BIRTH_NAME_POOL,
     BIRTH_THROTTLE_TICKS,
     COGNITION_COOLDOWN_TICKS,

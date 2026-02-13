@@ -8,7 +8,7 @@ adjusts population in response to birth/death events.
 
 from core.event_bus import EventBus
 from core.events import Event, EventType
-from pressureParameters import (
+from MohMayaValues import (
     BIRTH_FOOD_THRESHOLD_MULTIPLIER,
     FOOD_PER_AGENT_PER_TICK,
     FOOD_REGEN_RATE,

@@ -7,7 +7,7 @@ age, and a set of needs that decay over time.
 
 from dataclasses import dataclass, field
 
-from pressureParameters import (
+from MohMayaValues import (
     DECAY_RATE_ENERGY,
     DECAY_RATE_HUNGER,
     DECAY_RATE_SAFETY,

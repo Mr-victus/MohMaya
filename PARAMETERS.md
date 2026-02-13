@@ -1,6 +1,6 @@
 # MohMaya -- Simulation Parameters Reference
 
-All tunable configuration constants live in **`pressureParameters.py`**.  
+All tunable configuration constants live in **`MohMayaValues.py`**.  
 Every engine imports its values from that single file, so changing a number there propagates everywhere.
 
 ---

@@ -10,7 +10,7 @@ import random
 
 from core.event_bus import EventBus
 from core.events import Event, EventType
-from pressureParameters import INITIAL_PRICES, JOBS, PRICE_JITTER
+from MohMayaValues import INITIAL_PRICES, JOBS, PRICE_JITTER
 
 
 class EconomyEngine:

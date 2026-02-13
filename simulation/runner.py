@@ -14,7 +14,7 @@ from core.logger import log_summary
 from core.tick_engine import TickEngine
 from economy.economy_engine import EconomyEngine
 from memory.memory_engine import MemoryEngine
-from pressureParameters import DEFAULT_NUM_TICKS, DEFAULT_TICK_DELAY
+from MohMayaValues import DEFAULT_NUM_TICKS, DEFAULT_TICK_DELAY
 from world.world_engine import WorldEngine
 
 

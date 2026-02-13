@@ -1,5 +1,5 @@
 """
-pressureParameters -- Central configuration for the MohMaya simulation.
+MohMayaValues -- Central configuration for the MohMaya simulation.
 
 Every tunable constant lives here so that all engines import from a
 single source of truth.  Changing a value here propagates everywhere.
@@ -25,7 +25,7 @@ HOUSING_CAPACITY: int = 15
 FOOD_PER_AGENT_PER_TICK: float = 2.0
 
 # Base food regeneration per tick (halved in Winter)
-FOOD_REGEN_RATE: float = 2.0
+FOOD_REGEN_RATE: float = 4.0
 
 # Birth requires food > population * this * FOOD_PER_AGENT_PER_TICK
 BIRTH_FOOD_THRESHOLD_MULTIPLIER: float = 3.0
