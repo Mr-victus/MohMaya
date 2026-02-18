@@ -2,10 +2,15 @@
 Agent data model for the MohMaya simulation.
 
 An agent is a simple entity with an identity, location,
-age, and a set of needs that decay over time.
+age, gender, and a set of needs that decay over time.
+Agents may reproduce biologically (Phase 2.8).
 """
 
+from __future__ import annotations
+
+import random
 from dataclasses import dataclass, field
+from typing import Literal, Optional
 
 from MohMayaValues import (
     DECAY_RATE_ENERGY,
@@ -18,6 +23,22 @@ from MohMayaValues import (
     DEFAULT_NEED_STATUS,
     MAX_AGENT_AGE,
 )
+
+
+def _random_gender() -> Literal["male", "female"]:
+    """Return a random gender — used as default_factory fallback."""
+    return random.choice(["male", "female"])
+
+
+def random_age(rng: random.Random) -> int:
+    """Random starting age distributed across life stages (Phase 2.8.5)."""
+    bucket = rng.randint(1, 3)
+    if bucket == 1:       # young
+        return rng.randint(0, 20)
+    elif bucket == 2:     # adult
+        return rng.randint(21, 60)
+    else:                 # elderly
+        return rng.randint(61, MAX_AGENT_AGE - 1)
 
 
 @dataclass
@@ -81,6 +102,14 @@ class Agent:
     alive: bool = True
     needs: Needs = field(default_factory=Needs)
 
+    # Phase 2.8: Gender and biological reproduction
+    gender: Literal["male", "female"] = field(default_factory=_random_gender)
+    is_pregnant: bool = False
+    pregnancy_tick_counter: int = 0
+    father_id: Optional[str] = None
+    mother_id: Optional[str] = None
+    last_reproduction_tick: int = -999
+
     # Tracks whether agent is currently in hunger-critical state,
     # used for detecting HUNGER_RECOVERED transitions.
     was_hungry_critical: bool = False
@@ -98,6 +127,10 @@ class Agent:
             "max_age": self.max_age,
             "alive": self.alive,
             "location": self.location,
+            "gender": self.gender,
+            "is_pregnant": self.is_pregnant,
+            "mother_id": self.mother_id,
+            "father_id": self.father_id,
             "needs": self.needs.to_dict(),
             "intent": self.current_intent,
         }

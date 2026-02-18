@@ -44,6 +44,11 @@ class EventType(str, Enum):
     FOOD_UNAVAILABLE = "FOOD_UNAVAILABLE"
     FOOD_PRODUCED = "FOOD_PRODUCED"          # Phase 2.5
 
+    # -- Reproduction events (Phase 2.8) --
+    REPRODUCTION_INITIATED = "REPRODUCTION_INITIATED"
+    PREGNANCY_STARTED = "PREGNANCY_STARTED"
+    CHILD_BORN = "CHILD_BORN"
+
     # -- Economy events --
     ECONOMY_UPDATED = "ECONOMY_UPDATED"
 

@@ -2,15 +2,17 @@
 World engine -- owns the global state of the simulated world.
 
 Tracks population, food supply, housing capacity, and the
-current season. Evaluates birth conditions each tick and
-adjusts population in response to birth/death events.
+current season. Adjusts population in response to birth/death
+events.
+
+Phase 2.8.1: Ecological (world-driven) births removed.
+All births now originate from AgentEngine via biological
+reproduction only.
 """
 
 from core.event_bus import EventBus
 from core.events import Event, EventType
 from MohMayaValues import (
-    BIRTH_FOOD_THRESHOLD_MULTIPLIER,
-    FOOD_PER_AGENT_PER_TICK,
     FOOD_REGEN_RATE,
     HOUSING_CAPACITY,
     INITIAL_FOOD_SUPPLY,
@@ -103,29 +105,9 @@ class WorldEngine:
             },
         ))
 
-        # 4. Evaluate birth conditions
-        food_threshold = (
-            self._population
-            * BIRTH_FOOD_THRESHOLD_MULTIPLIER
-            * FOOD_PER_AGENT_PER_TICK
-        )
-        birth_possible = (
-            self._food_supply > food_threshold
-            and self._population < self._housing_capacity
-        )
-
-        if birth_possible:
-            self._bus.emit(Event(
-                type=EventType.BIRTH_CONDITION_MET,
-                tick=tick,
-                source="WorldEngine",
-                payload={
-                    "food_supply": round(self._food_supply, 1),
-                    "food_threshold": round(food_threshold, 1),
-                    "population": self._population,
-                    "housing_capacity": self._housing_capacity,
-                },
-            ))
+        # Phase 2.8.1: Ecological birth evaluation removed.
+        # All births now originate from biological reproduction
+        # in AgentEngine (REPRODUCTION_INITIATED -> CHILD_BORN).
 
     def _on_tick_ended(self, event: Event) -> None:
         """End-of-tick safety guards and persistent state snapshot."""

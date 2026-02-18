@@ -45,6 +45,10 @@ DEFAULT_AGENTS: list[dict[str, str]] = [
     {"id": "agent_06", "name": "Sita",   "location": "village_center"},
     {"id": "agent_07", "name": "Dev",    "location": "marketplace"},
     {"id": "agent_08", "name": "Lata",   "location": "forest_edge"},
+    {"id": "agent_09", "name": "Anaya",  "location": "river_bank"},
+    {"id": "agent_10", "name": "Vikram", "location": "hilltop"},
+    {"id": "agent_11", "name": "Kavya",  "location": "village_center"},
+    {"id": "agent_12", "name": "Nikhil", "location": "marketplace"},
 ]
 
 # Default need levels for a newly created agent
@@ -99,6 +103,9 @@ FOOD_PER_EAT: float = 10.0
 # Hunger recovery gained from one eating action
 HUNGER_RECOVERY_PER_EAT: float = 30.0
 
+# Energy restored when food is successfully consumed (Phase 2.8.4)
+ENERGY_RESTORE_PER_MEAL: float = 18.0
+
 
 # ══════════════════════════════════════════════════════════════════
 #  REFLEXIVE  PRODUCTION  PARAMETERS  (Phase 2.5)
@@ -115,7 +122,37 @@ PRODUCE_FOOD_HUNGER_THRESHOLD: float = 35.0
 FOOD_PRODUCED_PER_ACTION: float = 10.0
 
 # Energy cost deducted from the producing agent
-ENERGY_COST_PER_PRODUCTION: float = 22.0
+ENERGY_COST_PER_PRODUCTION: float = 10.0
+
+
+# ══════════════════════════════════════════════════════════════════
+#  REPRODUCTION  PARAMETERS  (Phase 2.8)
+# ══════════════════════════════════════════════════════════════════
+
+# Age range in which agents are eligible for reproduction
+REPRO_MIN_AGE: int = 12
+REPRO_MAX_AGE: int = 60
+
+# Minimum need levels required for mating eligibility
+REPRO_ENERGY_THRESHOLD: float = 20.0
+REPRO_HUNGER_THRESHOLD: float = 20.0
+
+# Energy deducted from each partner on successful mating
+REPRO_ENERGY_COST_MALE: float = 10.0
+REPRO_ENERGY_COST_FEMALE: float = 15.0
+
+# Duration of pregnancy in ticks
+PREGNANCY_TICKS: int = 6
+
+# Extra per-tick penalties applied to pregnant females
+PREGNANCY_HUNGER_PENALTY: float = 1.5
+PREGNANCY_ENERGY_DRAIN: float = 1.0
+
+# Probability that an eligible pair successfully mates
+REPRO_PROBABILITY: float = 0.35
+
+# Minimum ticks between reproduction attempts per agent
+REPRO_COOLDOWN_TICKS: int = 15
 
 
 # ══════════════════════════════════════════════════════════════════

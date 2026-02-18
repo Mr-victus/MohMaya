@@ -2,9 +2,8 @@
 Agent engine -- manages the agent registry and lifecycle.
 
 Creates agents at startup, decays their needs each tick,
-handles aging, death (old age / starvation), birth (from
-world events), hunger-pressure tracking, and reflexive
-survival actions (Phase 2.0).
+handles aging, death (old age / starvation), hunger-pressure
+tracking, and reflexive survival actions (Phase 2.0).
 
 Phase 2.1 adds scarcity coordination: when food cannot feed
 all hungry agents, a seeded RNG lottery decides who eats.
@@ -17,6 +16,14 @@ Phase 2.6 adds self-preserving production: a producing agent
 that is starving may immediately eat from the food it just
 produced, bypassing the scarcity lottery. Producers are
 excluded from the lottery for that tick.
+
+Phase 2.8 adds biological reproduction: gendered agents pair,
+mate probabilistically, undergo pregnancy (with penalties),
+and produce offspring with lineage tracking.
+
+Phase 2.8.1 removes ecological (world-driven) births.
+All births now originate exclusively from biological
+reproduction. Housing capacity is a hard population cap.
 """
 
 from __future__ import annotations
@@ -24,25 +31,37 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 
-from agents.agent import Agent, Needs
+from agents.agent import Agent, Needs, random_age
 from core.event_bus import EventBus
 from core.events import Event, EventType
+from core.logger import _output
 from MohMayaValues import (
     BIRTH_NAME_POOL,
-    BIRTH_THROTTLE_TICKS,
     COGNITION_COOLDOWN_TICKS,
     CRITICAL_NEED_THRESHOLD,
     DEFAULT_AGENTS,
     EAT_HUNGER_THRESHOLD,
     ENERGY_COST_PER_PRODUCTION,
+    ENERGY_RESTORE_PER_MEAL,
     FOOD_PER_EAT,
     FOOD_PRODUCED_PER_ACTION,
     HUNGER_CRITICAL_THRESHOLD,
     HUNGER_DECAY_PER_TICK,
     HUNGER_RECOVERY_PER_EAT,
     MAX_AGENT_AGE,
+    PREGNANCY_ENERGY_DRAIN,
+    PREGNANCY_HUNGER_PENALTY,
+    PREGNANCY_TICKS,
     PRODUCE_FOOD_ENERGY_THRESHOLD,
     PRODUCE_FOOD_HUNGER_THRESHOLD,
+    REPRO_ENERGY_COST_FEMALE,
+    REPRO_ENERGY_COST_MALE,
+    REPRO_COOLDOWN_TICKS,
+    REPRO_ENERGY_THRESHOLD,
+    REPRO_HUNGER_THRESHOLD,
+    REPRO_MAX_AGE,
+    REPRO_MIN_AGE,
+    REPRO_PROBABILITY,
 )
 
 if TYPE_CHECKING:
@@ -57,12 +76,13 @@ class AgentEngine:
       - Create initial agents and emit AGENT_CREATED
       - Age agents each tick and emit AGENT_AGED
       - Decay agent needs each tick
+      - Biological reproduction: pairing, mating, pregnancy, birth (Phase 2.8)
+      - Enforce housing capacity as hard population cap (Phase 2.8.1)
       - Reflexive production: produce food when supply is low (Phase 2.5)
       - Self-preserving eat: producers may eat immediately (Phase 2.6)
       - Scarcity coordination: random selection when food is scarce (Phase 2.1)
       - Track hunger state transitions (critical / recovered)
       - Handle agent death (old age or starvation)
-      - Handle agent birth (from BIRTH_CONDITION_MET)
       - Record memory snapshots each tick
       - Request cognition when any need is critical
     """
@@ -70,19 +90,17 @@ class AgentEngine:
     def __init__(
         self,
         event_bus: EventBus,
-        seed: int = 42,
+        rng: random.Random,
         world_engine: WorldEngine | None = None,
     ) -> None:
         self._bus = event_bus
         self._world_engine = world_engine
         self._agents: dict[str, Agent] = {}
         self._dead_agents: list[Agent] = []
-        self._last_birth_tick: int = 0
-        self._next_agent_id: int = 9  # starts after agent_08
-        self._rng = random.Random(seed)
+        self._next_agent_id: int = 13  # starts after agent_12
+        self._rng = rng
 
         self._bus.subscribe(EventType.TICK_STARTED, self._on_tick_started)
-        self._bus.subscribe(EventType.BIRTH_CONDITION_MET, self._on_birth_condition_met)
         self._bus.subscribe(EventType.INTENT_PRODUCED, self._on_intent_produced)
 
     # ── Public API ───────────────────────────────────────────
@@ -98,14 +116,22 @@ class AgentEngine:
         return list(self._dead_agents)
 
     def create_initial_agents(self) -> None:
-        """Populate the world with the default set of agents."""
-        for spec in DEFAULT_AGENTS:
+        """Populate the world with the default set of agents (Phase 2.8.5)."""
+        n = len(DEFAULT_AGENTS)
+
+        # Phase 2.8.5: Balanced gender initialization
+        genders = ["male"] * (n // 2) + ["female"] * (n - n // 2)
+        self._rng.shuffle(genders)
+
+        for i, spec in enumerate(DEFAULT_AGENTS):
             agent = Agent(
                 id=spec["id"],
                 name=spec["name"],
                 location=spec["location"],
+                age=random_age(self._rng),
                 max_age=MAX_AGENT_AGE,
                 needs=Needs(),
+                gender=genders[i],
             )
             self._agents[agent.id] = agent
 
@@ -115,6 +141,15 @@ class AgentEngine:
                 source="AgentEngine",
                 payload=agent.summary(),
             ))
+
+        # Phase 2.8.5: Initialization logging
+        ages = [a.age for a in self._agents.values()]
+        male_count = sum(1 for a in self._agents.values() if a.gender == "male")
+        female_count = sum(1 for a in self._agents.values() if a.gender == "female")
+        _output(f"  [Init] population={len(self._agents)}")
+        _output(f"  [Init] age_distribution={ages}")
+        _output(f"  [Init] male_count={male_count}")
+        _output(f"  [Init] female_count={female_count}")
 
     # ── Event handlers ───────────────────────────────────────
 
@@ -151,6 +186,10 @@ class AgentEngine:
         else:
             # Enough food for everyone who is hungry.
             allowed_eaters = {a.id for a in hungry_agents}
+
+        # ── Phase 2.8: Biological reproduction ────────────────
+        self._process_reproduction(tick)
+        self._process_pregnancies(tick)
 
         # Snapshot the agent list so we can safely remove during iteration
         for agent in list(self._agents.values()):
@@ -214,6 +253,17 @@ class AgentEngine:
                         100.0, agent.needs.hunger + HUNGER_RECOVERY_PER_EAT
                     )
 
+                    # Phase 2.8.4: Energy recovery from food consumption
+                    energy_before_meal = agent.needs.energy
+                    agent.needs.energy = min(
+                        100.0, agent.needs.energy + ENERGY_RESTORE_PER_MEAL
+                    )
+                    _output(
+                        f"  [EnergyGain] agent_id={agent.id} "
+                        f"energy_before={round(energy_before_meal, 1)} "
+                        f"energy_after={round(agent.needs.energy, 1)}"
+                    )
+
                     self._bus.emit(Event(
                         type=EventType.FOOD_CONSUMED,
                         tick=tick,
@@ -253,6 +303,17 @@ class AgentEngine:
                             100.0, agent.needs.hunger + HUNGER_RECOVERY_PER_EAT
                         )
                         available_food -= FOOD_PER_EAT
+
+                        # Phase 2.8.4: Energy recovery from food consumption
+                        energy_before_meal = agent.needs.energy
+                        agent.needs.energy = min(
+                            100.0, agent.needs.energy + ENERGY_RESTORE_PER_MEAL
+                        )
+                        _output(
+                            f"  [EnergyGain] agent_id={agent.id} "
+                            f"energy_before={round(energy_before_meal, 1)} "
+                            f"energy_after={round(agent.needs.energy, 1)}"
+                        )
 
                         self._bus.emit(Event(
                             type=EventType.FOOD_CONSUMED,
@@ -385,52 +446,6 @@ class AgentEngine:
             dead_agent = self._agents.pop(agent_id)
             self._dead_agents.append(dead_agent)
 
-    def _on_birth_condition_met(self, event: Event) -> None:
-        """Spawn a new agent if the birth throttle allows it."""
-        tick = event.tick
-
-        # Throttle: at most one birth per BIRTH_THROTTLE_TICKS
-        if tick - self._last_birth_tick < BIRTH_THROTTLE_TICKS:
-            return
-
-        # Generate a new agent
-        agent_id = f"agent_{self._next_agent_id:02d}"
-        self._next_agent_id += 1
-        name = self._rng.choice(BIRTH_NAME_POOL)
-
-        agent = Agent(
-            id=agent_id,
-            name=name,
-            age=0,
-            max_age=MAX_AGENT_AGE,
-            location="village_center",
-            needs=Needs(
-                hunger=self._rng.uniform(70.0, 90.0),
-                energy=self._rng.uniform(80.0, 95.0),
-                safety=self._rng.uniform(60.0, 80.0),
-                status=self._rng.uniform(40.0, 60.0),
-            ),
-        )
-
-        self._agents[agent.id] = agent
-        self._last_birth_tick = tick
-
-        self._bus.emit(Event(
-            type=EventType.AGENT_BORN,
-            tick=tick,
-            source="AgentEngine",
-            payload=agent.summary(),
-        ))
-        self._bus.emit(Event(
-            type=EventType.BIRTH_OCCURRED,
-            tick=tick,
-            source="AgentEngine",
-            payload={
-                "agent_id": agent.id,
-                "name": agent.name,
-            },
-        ))
-
     def _on_intent_produced(self, event: Event) -> None:
         """Store the intent returned by CognitionEngine on the agent."""
         agent_id = event.payload.get("agent_id", "")
@@ -442,6 +457,197 @@ class AgentEngine:
 
         agent.current_intent = intent
         agent.last_cognition_tick = event.tick
+
+    # ── Reproduction helpers (Phase 2.8) ────────────────────
+
+    def _process_reproduction(self, tick: int) -> None:
+        """
+        Pair eligible males and females and attempt mating.
+
+        Eligibility: alive, age in [REPRO_MIN_AGE, REPRO_MAX_AGE],
+        energy >= REPRO_ENERGY_THRESHOLD, hunger >= REPRO_HUNGER_THRESHOLD.
+        Females must not already be pregnant.
+        Skipped entirely if population is at housing capacity (Phase 2.8.1).
+        """
+        # Phase 2.8.1: Hard capacity check — skip reproduction if full
+        if (
+            self._world_engine is not None
+            and len(self._agents) >= self._world_engine.housing_capacity
+        ):
+            _output(
+                f"  !! REPRO BLOCKED !! population at capacity "
+                f"({len(self._agents)}/{self._world_engine.housing_capacity})"
+            )
+            return
+
+        eligible_males = [
+            a for a in self._agents.values()
+            if a.alive
+            and a.gender == "male"
+            and REPRO_MIN_AGE <= a.age <= REPRO_MAX_AGE
+            and a.needs.energy >= REPRO_ENERGY_THRESHOLD
+            and a.needs.hunger >= REPRO_HUNGER_THRESHOLD
+            and (tick - a.last_reproduction_tick) >= REPRO_COOLDOWN_TICKS
+        ]
+        eligible_females = [
+            a for a in self._agents.values()
+            if a.alive
+            and a.gender == "female"
+            and not a.is_pregnant
+            and REPRO_MIN_AGE <= a.age <= REPRO_MAX_AGE
+            and a.needs.energy >= REPRO_ENERGY_THRESHOLD
+            and a.needs.hunger >= REPRO_HUNGER_THRESHOLD
+            and (tick - a.last_reproduction_tick) >= REPRO_COOLDOWN_TICKS
+        ]
+
+        self._rng.shuffle(eligible_males)
+        self._rng.shuffle(eligible_females)
+
+        pairs = min(len(eligible_males), len(eligible_females))
+        successes = 0
+        for i in range(pairs):
+            male = eligible_males[i]
+            female = eligible_females[i]
+
+            if self._rng.random() < REPRO_PROBABILITY:
+                successes += 1
+
+                # Deduct energy costs
+                male.needs.energy = max(
+                    0.0, male.needs.energy - REPRO_ENERGY_COST_MALE
+                )
+                female.needs.energy = max(
+                    0.0, female.needs.energy - REPRO_ENERGY_COST_FEMALE
+                )
+
+                # Start pregnancy and set cooldown
+                female.is_pregnant = True
+                female.father_id = male.id
+                female.pregnancy_tick_counter = 0
+                male.last_reproduction_tick = tick
+                female.last_reproduction_tick = tick
+
+                self._bus.emit(Event(
+                    type=EventType.REPRODUCTION_INITIATED,
+                    tick=tick,
+                    source="AgentEngine",
+                    payload={
+                        "male_id": male.id,
+                        "male_name": male.name,
+                        "female_id": female.id,
+                        "female_name": female.name,
+                    },
+                ))
+                self._bus.emit(Event(
+                    type=EventType.PREGNANCY_STARTED,
+                    tick=tick,
+                    source="AgentEngine",
+                    payload={
+                        "agent_id": female.id,
+                        "name": female.name,
+                        "father_id": male.id,
+                    },
+                ))
+
+        # Phase 2.8.2: Per-tick reproduction diagnostics
+        _output(
+            f"  [ReproDebug] eligible_males={len(eligible_males)} "
+            f"eligible_females={len(eligible_females)} "
+            f"pairs={pairs} successes={successes}"
+        )
+
+    def _process_pregnancies(self, tick: int) -> None:
+        """
+        Advance pregnancy for all pregnant females.
+
+        Each tick: increment counter, apply hunger/energy penalties.
+        When counter reaches PREGNANCY_TICKS, deliver the child.
+        """
+        for agent in list(self._agents.values()):
+            if not agent.alive or not agent.is_pregnant:
+                continue
+
+            agent.pregnancy_tick_counter += 1
+
+            # Pregnancy penalties
+            agent.needs.hunger = max(
+                0.0, agent.needs.hunger - PREGNANCY_HUNGER_PENALTY
+            )
+            agent.needs.energy = max(
+                0.0, agent.needs.energy - PREGNANCY_ENERGY_DRAIN
+            )
+
+            # Check if pregnancy is due
+            if agent.pregnancy_tick_counter >= PREGNANCY_TICKS:
+                self._deliver_child(agent, tick)
+
+    def _deliver_child(self, mother: Agent, tick: int) -> None:
+        """Create a child agent and reset the mother's pregnancy state."""
+        # Phase 2.8.1: Re-check capacity before finalizing birth
+        if (
+            self._world_engine is not None
+            and len(self._agents) >= self._world_engine.housing_capacity
+        ):
+            _output(
+                f"  !! BIRTH BLOCKED !! housing full "
+                f"({len(self._agents)}/{self._world_engine.housing_capacity}), "
+                f"mother={mother.id}"
+            )
+            mother.is_pregnant = False
+            mother.pregnancy_tick_counter = 0
+            mother.father_id = None
+            return
+
+        child_id = f"agent_{self._next_agent_id:02d}"
+        self._next_agent_id += 1
+        child_name = self._rng.choice(BIRTH_NAME_POOL)
+        child_gender = self._rng.choice(["male", "female"])
+
+        child = Agent(
+            id=child_id,
+            name=child_name,
+            age=0,
+            max_age=MAX_AGENT_AGE,
+            location=mother.location,
+            gender=child_gender,
+            mother_id=mother.id,
+            father_id=mother.father_id,
+            needs=Needs(
+                hunger=self._rng.uniform(70.0, 90.0),
+                energy=self._rng.uniform(80.0, 95.0),
+                safety=self._rng.uniform(60.0, 80.0),
+                status=self._rng.uniform(40.0, 60.0),
+            ),
+        )
+
+        self._agents[child.id] = child
+
+        stored_father_id = mother.father_id
+
+        # Reset mother's pregnancy state
+        mother.is_pregnant = False
+        mother.pregnancy_tick_counter = 0
+        mother.father_id = None
+
+        self._bus.emit(Event(
+            type=EventType.CHILD_BORN,
+            tick=tick,
+            source="AgentEngine",
+            payload={
+                "child_id": child.id,
+                "child_name": child.name,
+                "gender": child_gender,
+                "mother_id": mother.id,
+                "mother_name": mother.name,
+                "father_id": stored_father_id,
+            },
+        ))
+        self._bus.emit(Event(
+            type=EventType.AGENT_BORN,
+            tick=tick,
+            source="AgentEngine",
+            payload=child.summary(),
+        ))
 
     # ── Internal helpers ─────────────────────────────────────
 

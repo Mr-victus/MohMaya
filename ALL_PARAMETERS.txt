@@ -1,0 +1,165 @@
+════════════════════════════════════════════════════════════════
+  MohMaya — COMPLETE PARAMETER REFERENCE
+════════════════════════════════════════════════════════════════
+
+
+────────────────────────────────────────────────────────────────
+  1. WORLD PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+SEASONS                          = ["Spring", "Summer", "Autumn", "Winter"]   # Ordered season cycle
+TICKS_PER_SEASON                 = 10                                         # Ticks per season before rotation
+INITIAL_FOOD_SUPPLY              = 200.0                                      # Starting food supply
+HOUSING_CAPACITY                 = 15                                         # Max population the world can house
+FOOD_PER_AGENT_PER_TICK          = 2.0                                        # Food consumed per agent per tick (birth-threshold math)
+FOOD_REGEN_RATE                  = 4.0                                        # Base food regeneration per tick
+BIRTH_FOOD_THRESHOLD_MULTIPLIER  = 3.0                                        # Birth requires food > pop * this * FOOD_PER_AGENT_PER_TICK
+
+
+────────────────────────────────────────────────────────────────
+  2. AGENT PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+DEFAULT_AGENTS                   = 8 agents (Arjun, Meera, Kavi, Priya, Rohan, Sita, Dev, Lata)
+                                   with IDs agent_01–agent_08 at locations: village_center,
+                                   marketplace, forest_edge, river_bank, hilltop
+
+DEFAULT_NEED_HUNGER              = 80.0                                       # Starting hunger for new agents
+DEFAULT_NEED_ENERGY              = 90.0                                       # Starting energy for new agents
+DEFAULT_NEED_SAFETY              = 70.0                                       # Starting safety for new agents
+DEFAULT_NEED_STATUS              = 50.0                                       # Starting status for new agents
+
+DECAY_RATE_HUNGER                = 3.0                                        # Hunger decay per tick
+DECAY_RATE_ENERGY                = 2.0                                        # Energy decay per tick
+DECAY_RATE_SAFETY                = 1.0                                        # Safety decay per tick
+DECAY_RATE_STATUS                = 0.5                                        # Status decay per tick
+
+CRITICAL_NEED_THRESHOLD          = 30.0                                       # Below this, agent requests cognition
+HUNGER_CRITICAL_THRESHOLD        = 15.0                                       # Below this, HUNGER_CRITICAL fires
+MAX_AGENT_AGE                    = 70                                         # Max age (in ticks) before natural death
+BIRTH_THROTTLE_TICKS             = 5                                          # Min ticks between births (legacy, unused)
+COGNITION_COOLDOWN_TICKS         = 7                                          # Min ticks between cognition requests per agent
+
+BIRTH_NAME_POOL                  = ["Anika", "Bhanu", "Chetan", "Devi", "Eshan",
+                                    "Gauri", "Hari", "Isha", "Jai", "Kavya",
+                                    "Laksh", "Mira", "Neel", "Ojas", "Pari",
+                                    "Ravi", "Samar", "Tara", "Uma", "Veer"]   # Names for born agents
+
+
+────────────────────────────────────────────────────────────────
+  3. REFLEXIVE SURVIVAL PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+EAT_HUNGER_THRESHOLD             = 20.0                                       # Hunger below this triggers reflexive eating
+HUNGER_DECAY_PER_TICK            = 3.0                                        # Hunger decay used in scarcity prediction
+FOOD_PER_EAT                     = 10.0                                       # Food consumed per eating action
+HUNGER_RECOVERY_PER_EAT          = 30.0                                       # Hunger restored per eat
+ENERGY_RESTORE_PER_MEAL          = 18.0                                        # Energy restored when food is consumed
+
+
+────────────────────────────────────────────────────────────────
+  4. REFLEXIVE PRODUCTION PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+PRODUCE_FOOD_ENERGY_THRESHOLD    = 40.0                                       # Min energy to produce food
+PRODUCE_FOOD_HUNGER_THRESHOLD    = 35.0                                       # Max hunger at which agent will produce
+FOOD_PRODUCED_PER_ACTION         = 10.0                                       # Food added per production action
+ENERGY_COST_PER_PRODUCTION       = 10.0                                       # Energy deducted per production
+
+
+────────────────────────────────────────────────────────────────
+  5. REPRODUCTION PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+REPRO_MIN_AGE                    = 12                                         # Min age for reproduction eligibility
+REPRO_MAX_AGE                    = 60                                         # Max age for reproduction eligibility
+REPRO_ENERGY_THRESHOLD           = 20.0                                       # Min energy to be eligible for mating
+REPRO_HUNGER_THRESHOLD           = 20.0                                       # Min hunger to be eligible for mating
+REPRO_ENERGY_COST_MALE           = 10.0                                       # Energy deducted from male on mating
+REPRO_ENERGY_COST_FEMALE         = 15.0                                       # Energy deducted from female on mating
+PREGNANCY_TICKS                  = 6                                          # Duration of pregnancy in ticks
+PREGNANCY_HUNGER_PENALTY         = 1.5                                        # Extra hunger decay per tick while pregnant
+PREGNANCY_ENERGY_DRAIN           = 1.0                                        # Extra energy drain per tick while pregnant
+REPRO_PROBABILITY                = 0.45                                       # Probability an eligible pair mates
+REPRO_COOLDOWN_TICKS             = 10                                         # Min ticks between repro attempts per agent
+
+
+────────────────────────────────────────────────────────────────
+  6. ECONOMY PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+INITIAL_PRICES                   = {"food": 10.0, "wood": 8.0, "stone": 15.0} # Starting commodity prices
+JOBS                             = ["farmer", "builder", "gatherer",
+                                    "trader", "guard"]                        # Available job types
+PRICE_JITTER                     = 0.5                                        # Max price fluctuation per tick (+/-)
+
+
+────────────────────────────────────────────────────────────────
+  7. SIMULATION / TICK PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+DEFAULT_NUM_TICKS                = 20                                         # Default number of ticks to run
+DEFAULT_TICK_DELAY               = 0.0                                        # Delay between ticks in seconds (0 = max speed)
+
+
+────────────────────────────────────────────────────────────────
+  8. COGNITION PARAMETERS  (MohMayaValues.py)
+────────────────────────────────────────────────────────────────
+
+DEFAULT_INTENT                   = "idle"                                     # Dummy intent from stub cognition
+
+
+════════════════════════════════════════════════════════════════
+  9. HARDCODED VALUES INSIDE ENGINES  (not in MohMayaValues.py)
+════════════════════════════════════════════════════════════════
+
+
+── agent_engine.py ─────────────────────────────────────────────
+
+seed (AgentEngine.__init__)      = 42                                         # Default RNG seed
+_next_agent_id                   = 9                                          # Next agent ID counter (starts after agent_08)
+PRODUCTION_TRIGGER_FACTOR        = 2.0                                        # food_supply < population * 2.0 triggers production
+MAX_NEED_CAP                     = 100.0                                      # Needs are clamped to this ceiling
+NEWBORN_HUNGER_RANGE             = (70.0, 90.0)                               # Random hunger for newborns
+NEWBORN_ENERGY_RANGE             = (80.0, 95.0)                               # Random energy for newborns
+NEWBORN_SAFETY_RANGE             = (60.0, 80.0)                               # Random safety for newborns
+NEWBORN_STATUS_RANGE             = (40.0, 60.0)                               # Random status for newborns
+GENDER_CHOICES                   = ["male", "female"]                         # Hardcoded gender options
+
+
+── agent.py ────────────────────────────────────────────────────
+
+default age                      = 0                                          # Default starting age
+default location                 = "village_center"                           # Default agent location
+NEED_FLOOR                       = 0.0                                        # Minimum for all needs (in Needs.decay)
+last_reproduction_tick           = -999                                       # Initial repro cooldown sentinel
+last_cognition_tick              = -9999                                      # Initial cognition cooldown sentinel
+
+
+── world_engine.py ─────────────────────────────────────────────
+
+WINTER_REGEN_MULTIPLIER          = 0.5                                        # Winter halves food regeneration
+FOOD_DELTA_WARNING_THRESHOLD     = 50                                         # Warn if food changes by more than +/-50 per tick
+POPULATION_FLOOR                 = 0                                          # Population can't go below 0
+
+
+── economy_engine.py ───────────────────────────────────────────
+
+seed (EconomyEngine.__init__)    = 42                                         # Default RNG seed
+MIN_COMMODITY_PRICE              = 1.0                                        # Floor price for any commodity
+
+
+── event_bus.py ────────────────────────────────────────────────
+
+max_passes (flush)               = 10                                         # Safety limit for event cascade passes
+
+
+── simulation/runner.py ────────────────────────────────────────
+
+LOG_FILE_PATH                    = "simulation_log.txt"                       # Output log file
+PREGNANCY_DISPLAY_TICKS          = 6                                          # Hardcoded instead of using PREGNANCY_TICKS
+
+
+════════════════════════════════════════════════════════════════
+  TOTAL:  ~55 centralized  +  ~18 hardcoded  =  ~73 parameters
+════════════════════════════════════════════════════════════════

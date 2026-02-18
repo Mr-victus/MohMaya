@@ -21,9 +21,9 @@ class EconomyEngine:
     as an ECONOMY_UPDATED event.
     """
 
-    def __init__(self, event_bus: EventBus, seed: int = 42) -> None:
+    def __init__(self, event_bus: EventBus, rng: random.Random) -> None:
         self._bus = event_bus
-        self._rng = random.Random(seed)
+        self._rng = rng
         self._prices: dict[str, float] = dict(INITIAL_PRICES)
         self._available_jobs: list[str] = list(JOBS)
 
